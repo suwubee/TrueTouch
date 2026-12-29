@@ -1,0 +1,43 @@
+No audio is distributed in this repository. The notices below apply only to optional local imports.
+
+Samples from MuseScore_General.sf2 v0.2 (https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/): Grand Piano (MF and FF layers), Violin,
+Viola, Cello, Strings, Pizzicato Strings, Contrabass, Flute, Piccolo, Oboe, English Horn, Clarinet, Bassoon, French Horns, Trumpet, Trombone, Tuba,
+Brass Section, Timpani, Harp, Glockenspiel, Celesta, Xylophone, and from the Orchestra Kit: Bass Drum, Snare, Crash, Splash, Triangle, Tambourine.
+The recordings were extracted, trimmed and encoded as AAC, and their pitch was measured; a page may carry only those it uses.
+
+MuseScore_General.sf2 acknowledgements and copyright notices, which "must be included in any derivative work":
+
+  FluidR3 (original version) by Frank Wen Copyright (c) 2000-02
+  Mono conversion (FluidR3Mono) by Michael Cowgill Copyright (c) 2014-17
+  Adaptation for MuseScore_General.sf2 by S. Christian Collins Copyright (c) 2018-19
+  Temple Blocks instrument provided by Ethan Winer Copyright (c) 2002
+  Drumline Cymbals provided by Michael Schorsch Copyright (c) 2016
+
+MuseScore_General.sf2 is shared under the MIT license, as was FluidR3Mono and FluidR3 before it.
+
+MIT License
+
+Copyright (c) 2000-2002, 2008 Frank Wen; Mono version Copyright (c) 2014-16 Michael Cowgill;
+MuseScore_General.sf2 adaptation Copyright (c) 2018-19 S. Christian Collins
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Optional dynamic layers (NOT bundled, only after get_samples.py --dyn; tp, hns, tb, tu, fl, ob, cl, bn, vn, va, vc, cb):
+
+  TinySOL v6.0 by Carmine-Emanuele Cella, Daniele Ghisi, Vincent Lostanlen, Fabien Lévy, Joshua Fineberg and Yan Maresz, derived from Ircam's
+  Studio On Line (recorded 1996-1999). https://doi.org/10.5281/zenodo.3685367 Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+  Changed: pp, mf and ff chosen every second semitone, trimmed to the first sound, loop added, cut to 3.6 seconds, pitch measured, encoded as AAC.
+
+A piece that uses these has to carry that credit, with its changes, wherever it is published. The dataset's record says CC BY 4.0, but the same authors' later OrchideaSOL paper
+describes TinySOL as free for non-commercial use: check with them before commercial use.

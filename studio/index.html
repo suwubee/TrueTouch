@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>TrueTouch 编曲台</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header class="top" id="top">
+  <div class="brand" aria-hidden="true">编曲台</div>
+
+  <div class="transport">
+    <button type="button" id="play" class="play" aria-label="播放" title="播放 / 停止（空格）">
+      <svg class="i-play" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+      <svg class="i-stop" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>
+    </button>
+    <output id="pos" class="pos" aria-label="位置">1 · 1</output>
+  </div>
+
+  <div class="f f-tempo">
+    <label for="tempo" id="tempoLbl" class="lbl" title="速度">♩=</label>
+    <input id="tempo" type="number" step="any" inputmode="decimal">
+    <input id="tempoRange" type="range" step="1" aria-label="速度滑杆">
+  </div>
+
+  <div class="row2" id="row2">
+  <label class="f f-title"><span class="sr">标题</span>
+    <input id="title" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="标题">
+  </label>
+
+  <label class="f"><span class="lbl">拍子</span><select id="meter"></select></label>
+  <label class="f"><span class="lbl">调</span><select id="key"></select></label>
+  <label class="f"><span class="sr">大小调</span><select id="mode"></select></label>
+  <label class="f"><span class="lbl">小节</span><select id="bars"></select></label>
+  <label class="f f-swing"><span class="lbl">摇摆</span>
+    <input id="swing" type="range" min="0" max="1" step="0.05">
+    <output id="swingOut" class="num">0%</output>
+  </label>
+  </div>
+
+  <button type="button" id="templateBtn" class="btn btn-accent" data-k="templateBtn" aria-haspopup="true">一键风格<span class="caret"> ▾</span></button>
+
+  <div class="grp" role="group" aria-label="撤销与重做">
+    <button type="button" id="undo" class="btn" title="撤销（Ctrl/⌘+Z）" aria-label="撤销"><span class="t">撤销</span><span class="ic" aria-hidden="true">↶</span></button>
+    <button type="button" id="redo" class="btn" title="重做（Shift+Ctrl/⌘+Z）" aria-label="重做"><span class="t">重做</span><span class="ic" aria-hidden="true">↷</span></button>
+  </div>
+
+  <div class="more" id="more">
+  <button type="button" id="moreBtn" class="btn more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" aria-label="更多">更多</button>
+  <div class="grp filegrp" id="moreMenu" role="group" aria-label="文件">
+    <button type="button" id="aiBtn" class="btn btn-accent" aria-haspopup="dialog" aria-controls="aiPanel">AI 编曲</button>
+    <button type="button" id="export" class="btn">导出 WAV</button>
+    <button type="button" id="exportVideo" class="btn">导出视频</button>
+    <button type="button" id="save" class="btn" title="把歌曲存成 JSON 文件">保存</button>
+    <button type="button" id="load" class="btn" title="读入一个 JSON 歌曲文件">载入</button>
+    <button type="button" id="newSong" class="btn" title="换一首新歌（可以撤销）">新建</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <a id="about" class="about" href="../references/sound-libraries.md" target="_blank" rel="noopener" title="默认使用合成音色，可选本地采样">关于</a>
+  </div>
+  </div>
+
+  <canvas id="levels" class="levels" width="96" height="16" role="img" aria-label="电平表"></canvas>
+</header>
+
+<div id="status" class="status">
+  <div id="loading" class="loading" aria-live="polite" hidden></div>
+  <div id="msg" class="msg" role="status" aria-live="polite" hidden></div>
+</div>
+
+<div id="hint" class="hint" hidden>
+  <span class="long">第一次来？先按 <b>▶</b> 播放，再试试上面的 <b>一键风格</b> 和下面的 <b>加乐器</b>。</span>
+  <span class="short">按 <b>▶</b> 播放，再试 <b>一键风格</b> 和 <b>加乐器</b></span>
+  <span class="credit">默认使用合成音色，可选本地采样</span>
+  <button type="button" id="hintClose" class="x" aria-label="不再显示提示">×</button>
+</div>
+
+<main id="tl" class="tl" aria-label="时间线">
+  <div id="tlInner" class="tl-inner"></div>
+</main>
+
+<section id="editor" class="editor" aria-label="编辑器"></section>
+
+<div id="pop" class="pop" role="dialog" aria-modal="false" hidden></div>
+
+<dialog id="aiPanel" aria-labelledby="aiTitle">
+  <div class="ai-row">
+    <h2 id="aiTitle">AI 编曲</h2>
+    <button type="button" class="x" id="aiClose" aria-label="关闭">×</button>
+  </div>
+  <p class="muted">将歌曲上下文粘贴到你选用的文本 AI 中，补充编曲要求。上下文含标题、轨道和旋律音符，页面不会自动发送。</p>
+  <div class="ai-row">
+    <button type="button" id="aiCopy" class="btn">复制歌曲上下文</button>
+    <span id="aiCopyStatus" class="muted" role="status"></span>
+  </div>
+  <details id="aiDetails">
+    <summary>查看上下文</summary>
+    <textarea id="aiContext" aria-label="歌曲上下文" readonly rows="5" spellcheck="false"></textarea>
+  </details>
+  <label for="aiInput">粘贴 AI 返回的 JSON 指令</label>
+  <textarea id="aiInput" rows="6" spellcheck="false" autocomplete="off" placeholder='[{"op":"setMeta","bpm":96},{"op":"applyOrch","id":"strPad"}]'></textarea>
+  <div class="ai-row">
+    <button type="button" id="aiCheck" class="btn">检查指令</button>
+    <button type="button" id="aiApply" class="btn btn-accent" disabled>应用并关闭</button>
+    <span class="muted">整批可一次撤销</span>
+  </div>
+  <p id="aiStatus" role="status"></p>
+  <pre id="aiResult" aria-label="编曲预览" hidden></pre>
+</dialog>
+
+<script src="../assets/engine/truetouch.js"></script>
+<script src="../assets/engine/orchestra.js"></script>
+<script src="../assets/engine/synth.js"></script>
+<script src="core.js"></script>
+<script src="arrange.js"></script>
+<script src="audio.js"></script>
+<script src="ui.js"></script>
+<script src="video.js"></script>
+</body>
+</html>

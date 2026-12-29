@@ -1,0 +1,16 @@
+{
+  "name": "truetouch-music",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "scripts": {
+    "test": "node studio/test/core.test.js && node studio/test/kit.test.js && node studio/test/arrange.test.js && node --test tests/*.test.cjs && python3 -m unittest discover -s tests && python3 -m unittest discover -s lab",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "optionalDependencies": {
+    "mp4-muxer": "5.1.3"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}

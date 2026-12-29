@@ -1,10 +1,35 @@
-# 录音目录和音色选择
+# 合成音色与可选的本地音色库
 
-[assets/samples](../assets/samples/) 随仓库提供 47 组录音。使用这些音色无需先下载整套 SoundFont。每组由一份 `manifest.tsv` 和若干短录音组成。先选适合乐谱的乐器，再把需要的采样键映射到 URL。引擎按谱面决定加载哪些组。
+**仓库不提供任何音频文件。** 默认播放、编曲和导出都能使用代码生成的音色，无需下载录音库。先用合成模式确认乐谱和演奏，再根据需要在自己的工作副本导入有权使用的录音。
 
-## 基础引擎
+## 选择音源
 
-`TT.render(perf, { dirs })` 使用下列键。这里的路径假设入口 HTML 位于仓库根目录。部署到子目录时，按实际页面 URL 调整相对路径。
+| 入口 | 默认合成 | 可选录音 |
+| --- | --- | --- |
+| [编曲台](../studio/README.md) | 打开 `/studio/`，通过 [synth.js](../assets/engine/synth.js) 生成乐器音色 | 完成本地导入后打开 `/studio/?samples=1` |
+| [命令行渲染器](../docs/render.zh-CN.md) | `node scripts/render.cjs song.json take-01` | `TRUETOUCH_SAMPLES=1 node scripts/render.cjs song.json take-02` |
+| 自定义乐团页面 | 按顺序加载 `truetouch.js`、`orchestra.js`、`synth.js`，调用 `O.render(perf)` | 用 `O.render(perf, { dirs })` 指向已经存在的录音目录 |
+| 自定义基础引擎页面 | 使用 `fpf` 公式钢琴、`pluck` 拨弦或 `bell` 钟类 | 在 `TT.render` 中为其他乐器提供目录 |
+
+编曲台和命令行在启用本地录音后，会尝试按乐器读取采样。目录缺失或无法解码时，该乐器回退到合成音色。若需要核实录音是否生效，请同时查看控制台提示。
+
+命令行示例使用已有的歌曲文件和两个尚不存在的输出目录。切换音源后重新测量声部平衡和余音。浏览器只在读入录音时才需要支持对应文件的解码格式。命令行的 MP4 编码始终需要 FFmpeg。
+
+## 需要录音时再导入
+
+已有 MuseScore General 音色库的用户可以在仓库根目录运行以下命令。
+
+```sh
+python3 scripts/get_samples.py --sf2 work/MuseScore_General.sf2
+```
+
+也可显式运行 `python3 scripts/get_samples.py` 下载脚本指定的 SoundFont，约 216 MB。脚本将音色写入当前工作副本的 `assets/samples/`，生成清单和音频。已有同名录音时先保留副本。使用 `--no-encode` 可以保留 WAV。需要 AAC 压缩时准备 FFmpeg 或 afconvert。
+
+默认提取配置为 **34 组**，由 [orchestra.table.tsv](../assets/samples/orchestra.table.tsv) 的 28 行乐器配置和 [get_samples.py](../scripts/get_samples.py) 中另行处理的钢琴、独奏小提琴、中提琴、大提琴、弦乐合奏和圆号组成。该数字表示可提取的音色组数。多力度录音另行配置，详见[导入与校音](timbres.md)。
+
+## 自定义页面的目录映射
+
+导入后每组有一份 `manifest.tsv` 和若干音频文件。基础引擎的常用键如下。这里假设入口 HTML 位于仓库根目录，子目录页面需相应调整 URL。
 
 ```js
 const dirs = {
@@ -17,13 +42,9 @@ const dirs = {
 }
 ```
 
-`bed` 从音符的 `k` 选择弦乐器。只用公式音色 `fpf`、`pluck` 或 `bell` 时无需传录音目录。
+乐团谱面的 `inst` 是声部键，`O.render` 则按各音色层的 `k` 查找目录。可通过 `O.toVoices(perf.events)` 查看实际展开的键。第一小提琴可能同时需要两组音色，拨弦又会换用另一组。
 
-## 乐团引擎
-
-`O.perform` 使用声部键，`O.render` 按录音层的 `k` 查目录。弦乐叠奏、拨弦、合唱最容易漏配。声部实际使用的录音可通过 `O.toVoices(perf.events)` 的每项 `k` 检查。动态力度层还有独立的目录映射。
-
-| 乐团声部 | 采样键 | 位于 `assets/samples/` 下的目录 |
+| 乐团声部 | 音色键 | 导入后的目录名 |
 | --- | --- | --- |
 | `pf` 钢琴 | `pf` | `piano` |
 | `v1 v2` 第一、第二小提琴 | `strs vn` | `strs violin` |
@@ -31,35 +52,15 @@ const dirs = {
 | `vc` 大提琴 | `vc strs` | `cello strs` |
 | `cb` 低音提琴 | `cb` | `cb` |
 | 各弦乐的 `pizz` | `pzz` | `pzz` |
-| `fl pc ob eh cl bn` 木管 | 同声部键 | 同采样键 |
+| `fl pc ob eh cl bn` 木管 | 同声部键 | 同音色键 |
 | `hn` 圆号 | `hns` | `hns` |
-| `tp tb tu` 小号、长号、大号 | 同声部键 | 同采样键 |
-| `so al te ba` 人声 | 合唱 `cha cho`，独唱 `vox` | 同采样键 |
-| `hp ce gl xy` 竖琴、钢片琴、钟琴、木琴 | 同声部键 | 同采样键 |
-| `tim sn bd cr sp tri tm wbk` 打击乐 | 同声部键 | 同采样键 |
-| `org rog pan shk whi shn` 风琴及特色管乐 | 同声部键 | 同采样键 |
-| `gls hal wpd spc` 音垫 | 同声部键 | 同采样键 |
+| `tp tb tu` 小号、长号、大号 | 同声部键 | 同音色键 |
+| `so al te ba` 人声 | 合唱 `cha cho`，独唱 `vox` | 同音色键 |
+| `hp ce gl xy` 竖琴、钢片琴、钟琴、木琴 | 同声部键 | 同音色键 |
+| `tim sn bd cr sp tri tm` 打击乐 | 同声部键 | 同音色键 |
 
-可以从已有的演奏事件生成基础目录表，避免在网页中为每一件乐器重复配置。
+自定义乐团页面可仅配置已有目录，其余键由 `synth.js` 计算。配置了不存在的路径会触发读取错误。部分特色音色未列入提取表，可继续使用合成音色。乐团渲染结果的 `out.stats.computed` 列出实际通过代码生成的音色键。
 
-```js
-function orchestraDirs(perf, base) {
-  const names = { pf: 'piano', vn: 'violin', va: 'viola', vc: 'cello' }
-  const keys = new Set(TrueTouch.Orchestra.toVoices(perf.events).map(v => v.k))
-  return Object.fromEntries(Array.from(keys, k => [k, base + '/' + (names[k] || k)]))
-}
-```
+## 素材管理
 
-`base` 为不带尾斜杠的采样根 URL。自定义音色键需自行补充映射。磁盘上有同名目录并不保证它已经登记成乐团声部。新增乐团录音优先考虑替换已有键的目录，或用音符的 `layers` 指向新采样并明确提供目录。
-
-## 原录音与扩展库
-
-随包录音来源和版权声明见 [LICENSE.txt](../assets/samples/LICENSE.txt)。将采样或包含采样的页面重新分发时保留其原有授权和署名。仓库根目录的 MIT 许可仅覆盖项目有权以该许可发布的内容。
-
-- 需要从 SoundFont 重新提取时，先检查 [提取表](../assets/samples/orchestra.table.tsv) 与 [get_samples.py](../scripts/get_samples.py) 中的预设。提取范围由该表、钢琴和单独的循环乐器配置决定。目录里额外保存的音色可能没有对应提取条目。请在独立副本中重建并核对清单。
-- 如果手头有其他允许使用的 SF2、SFZ 或多力度录音，可按[导入与校音](timbres.md)接入。TinySOL 的动态力度层属于单独选项，仓库不带这组录音。
-- 记录每个外部库的版本、来源、授权文本、作者、实际使用的文件和修改。网页若能直接访问原始录音，还需单独核对样本再分发条件。对许可不清的材料先保留在自己的素材目录。
-
-## 先听什么
-
-用相同拍位、不同力度分别试听低、中、高音区。确认短音不会只剩气声，长音循环处没有突跳。接着听主奏和低音的组合，再加入内声部。乐团渲染后看 `out.stats.computed`，其中列出通过 [synth.js](../assets/engine/synth.js) 合成的键。如果期望全用录音，应为空数组。
+单独保存外部库的版本、来源、授权文本、作者、使用文件和修改。核对录音再分发条件，避免将工作副本内生成的采样、下载缓存或音视频成品提交到源码仓库。项目的 MIT 许可不改变另行取得的录音所附条件。

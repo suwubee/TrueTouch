@@ -1,10 +1,10 @@
 # 浏览器引擎接口
 
-加载顺序为 [truetouch.js](../assets/engine/truetouch.js)、[orchestra.js](../assets/engine/orchestra.js)、[synth.js](../assets/engine/synth.js)。后两个脚本分别加入乐团功能、乐团缺少录音目录时使用的合成音色。基础引擎可以独立使用。通过 HTTP 提供页面和资源，录音文件通过 `fetch` 读取。
+加载顺序为 [truetouch.js](../assets/engine/truetouch.js)、[orchestra.js](../assets/engine/orchestra.js)、[synth.js](../assets/engine/synth.js)。仓库不含录音。默认乐团模式通过第三个脚本按需合成音色，直接调用 `O.render(perf)` 即可。基础引擎也可独立使用公式音色。通过 HTTP 提供页面和资源。
 
 下文记 `TT = window.TrueTouch`、`O = TT.Orchestra`。不依赖外部 AI 服务即可演奏一份已有的乐谱。文本模型只要交付数据。应用应检查数据，再调用本地函数。不要直接执行模型返回的任意脚本。
 
-下文针对直接调用引擎的自定义页面。[编曲台](../studio/README.md) 通过自己的音频模块调用录音加载器，页面的数据格式和轨道混音参数见其单独说明。
+下文针对直接调用引擎的自定义页面。[编曲台](../studio/README.md) 通过自己的音频模块调用合成音源或可选的本地录音，页面的数据格式和轨道混音参数见其单独说明。
 
 ## 从谱面到声音
 
@@ -18,7 +18,7 @@
 | 画面 | `TT.visual(perf, out, options)` 或 `O.visual(perf, out, options)` | 得到 `draw(ctx, width, height, seconds)`，供画布和导出共用 |
 | 导出 | `TT.encodeWav(out.L, out.R)` 或 `await TT.exportMp4(out, draw, options)` | 前者返回 WAV Blob，后者返回含 `blob`、`bytes`、`seconds` 和 `route` 的对象 |
 
-浏览器需要支持 Web Audio 和录音编码。乐团渲染还需要 Web Worker，页面安全策略要允许引擎创建 Blob Worker。共用 Worker 的渲染应串行执行。一个任务结束后可调用 `O.closeWorkers()` 释放乐团计算线程。切换同名采样目录时，先关闭 Worker。原路径下替换文件时刷新页面，避免重用旧缓存。
+浏览器需要支持 Web Audio。本地导入录音时，还需支持相应的解码格式。乐团渲染还需要 Web Worker，页面安全策略要允许引擎创建 Blob Worker。共用 Worker 的渲染应串行执行。一个任务结束后可调用 `O.closeWorkers()` 释放乐团计算线程。切换同名采样目录时，先关闭 Worker。原路径下替换文件时刷新页面，避免重用旧缓存。
 
 ## 谱面约定
 
@@ -45,7 +45,7 @@
 | 独奏弓弦 | `vn va vc`，用 `type` 标记弓法 | `v1 v2 vl vc cb`，用 `art` 和 `solo` |
 | 钢琴 `art` | 数字，非连奏键按住的时值比例 | 同左，不能传乐团奏法字符串 |
 | 其他奏法 | 持续采样用 `leg`、`sw`，公式拨弦用 `tone`、`damp` | 非钢琴持续声部用 `art` 字符串，打击乐可用 `ring` 秒 |
-| 录音缺失 | 除 `fpf pluck bell` 外均须配置目录 | 可省略某个键的目录并加载 `synth.js`。已指定但不存在的目录会报错 |
+| 不使用录音时 | 仅用 `fpf pluck bell` | 加载 `synth.js` 并省略 `dirs` |
 
 详见[真奏层](truetouch.md)、[乐团](orchestration.md)和[采样映射](sound-libraries.md)。
 
@@ -63,6 +63,6 @@
 
 ## 渲染和播放
 
-`options.dirs` 从采样键映射到目录 URL，按需加载。`raw: true` 跳过母带归一化，`onProgress(p)` 反馈渲染进度。基础引擎的 `onLoad(p, done, total)` 报告加载比例，乐团的 `onLoad(n)` 报告已处理条数。基础引擎 `mix` 可逐组覆盖 `g`、`send`、`pan`。乐团按舞台座位定位，`only` 接受演奏事件过滤函数。大编制先做短段试渲染，再评估全曲，立体声 PCM 每分钟本身约占 20 MiB，分组工作缓冲还要额外内存。
+使用本地录音时，`options.dirs` 从采样键映射到目录 URL，按需加载。`raw: true` 跳过母带归一化，`onProgress(p)` 反馈渲染进度。基础引擎的 `onLoad(p, done, total)` 报告加载比例，乐团的 `onLoad(n)` 报告已处理条数。基础引擎 `mix` 可逐组覆盖 `g`、`send`、`pan`。乐团按舞台座位定位，`only` 接受演奏事件过滤函数。大编制先做短段试渲染，再评估全曲，立体声 PCM 每分钟本身约占 20 MiB，分组工作缓冲还要额外内存。
 
 `TT.seekBar(input, { now, end, marks, seconds, ticks, onScrub, onSeek })` 连接时间轴。拖动时只更新预览，松开时从目标秒数重新播放。画面文字先等待 `TT.fontsReady(text, fonts)`。视频编码依赖浏览器能力与页面载入的封装器。检查实际返回的 `route` 和媒体类型，再用 `TT.saveBlob` 下载或在已配置接收端时调用 `TT.postBlob`。导出后见[检查清单](checks.md)。

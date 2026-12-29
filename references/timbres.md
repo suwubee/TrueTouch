@@ -1,10 +1,10 @@
 # 接入音色、测量音准和设计合成音色
 
-先在单独的导入目录中处理已获许可的录音。保留原文件与原许可，试听通过后再修改页面使用的目录。本文中的 `work` 是自选的工作目录，命令从仓库根目录运行。
+仓库仅提供音色算法和导入工具，不含音频文件。默认使用 [synth.js](../assets/engine/synth.js) 即可试听和导出。以下录音导入流程可选，先在单独的导入目录中处理已获许可的录音。保留原文件与原许可，试听通过后再修改页面使用的目录。本文中的 `work` 是自选的工作目录，命令从仓库根目录运行。
 
 ## 每组录音的清单
 
-`manifest.tsv` 为制表符分隔的 UTF-8 文本，第一行为字段名。可对照[钢琴](../assets/samples/piano/manifest.tsv)、[独奏小提琴](../assets/samples/violin/manifest.tsv)与[长笛](../assets/samples/fl/manifest.tsv)的实际清单。
+`manifest.tsv` 为制表符分隔的 UTF-8 文本，第一行为字段名。完成本地导入后可查看 `assets/samples/piano/manifest.tsv` 和 `assets/samples/fl/manifest.tsv`，分别了解击奏与持续音的列结构。
 
 | 字段 | 单位和用途 |
 | --- | --- |
